@@ -3,210 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Letici.ai — Leticia Izquierdo</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232A2420'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='%23E8967E' letter-spacing='-1'>L.AI</text></svg>">
+    <title>Leticia Izquierdo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap">
+    <link rel="stylesheet" href="te.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230f0e12'/><rect x='9' y='9' width='14' height='14' fill='none' stroke='%23fff' stroke-width='2'/></svg>">
 </head>
-<body>
+<body class="intro-on view-all">
 
-    <!-- NAV -->
-    <header>
-        <nav>
-            <div class="logo">Letici.ai</div>
-            <ul class="nav-links">
-                <li><a href="#works-grid-section">Works</a></li>
-                <li><a href="#research-section">Research</a></li>
-                <li><a href="#activity-section">Activity</a></li>
-                <li><a href="#about" id="information-link">Information</a></li>
-                <li><a href="#" id="search-toggle">Search</a></li>
-                <li class="lang-toggle"><a href="#" id="lang-switch">ES</a></li>
+    <!-- HEADER — wordmark · about / search, then the filter row -->
+    <header class="te-header" id="site-header">
+        <div class="te-bar">
+            <a class="te-wordmark logo" href="index.html">leticia<br>izquierdo</a>
+            <ul class="te-nav nav-links">
+                <li><a href="about.html">about</a></li>
+                <li><a href="#" id="search-toggle">search</a></li>
+                <li class="lang-toggle" hidden><a href="#" id="lang-switch">ES</a></li>
             </ul>
-        </nav>
+        </div>
+        <div class="te-filters">
+            <div class="te-filter-list">
+                <a href="#" data-filter="All" class="is-active">all</a>
+                <a href="#" data-filter="Cities">cities</a>
+                <a href="#" data-filter="Design">design</a>
+                <a href="#" data-filter="Research">research</a>
+                <a href="#" data-filter="Exhibits &amp; Events">exhibits &amp; events</a>
+                <a href="#" data-filter="Teaching">teaching</a>
+                <a href="#" data-filter="Publications">publications</a>
+            </div>
+            <a class="te-filter-jump" href="#map-section">map</a>   <!-- a shortcut down to the map; not a tab -->
+        </div>
     </header>
+
 
     <!-- INTRO -->
     <section id="hero-slider" class="intro-screen">
         <div class="intro-bg" aria-hidden="true">
-            <div class="intro-slide" style="background-image:url('Images/Figure1.png'); animation-delay:0s"></div>
-            <div class="intro-slide" style="background-image:url('Images/SF.png'); animation-delay:6s"></div>
-            <div class="intro-slide" style="background-image:url('Images/spirit-animals.png'); animation-delay:12s"></div>
-            <div class="intro-slide" style="background-image:url('Images/NYClimate.png'); animation-delay:18s"></div>
+            <div class="intro-slide" style="background-image:url('Images/Ghafs.jpg'); animation-delay:0s"></div>
+            <div class="intro-slide" style="background-image:url('Images/spirit-animals.png'); animation-delay:6s"></div>
+            <div class="intro-slide" style="background-image:url('Images/SF.png'); animation-delay:12s"></div>
+            <div class="intro-slide" style="background-image:url('Images/20241116_NAHM_AM_146.png'); animation-delay:18s"></div>
             <div class="intro-slide" style="background-image:url('Images/Canopy.jpg'); animation-delay:24s"></div>
+            <div class="intro-slide" style="background-image:url('Images/PIX.png'); animation-delay:30s"></div>
+            <!-- Intro video: save the file as Images/Intro/intro.mp4 and it plays here on its own -->
+            <video class="intro-video" id="intro-video" muted loop playsinline preload="auto" data-src="Images/Intro/intro.mp4"></video>
         </div>
         <div class="intro-inner">
-            <h1 class="intro-name">Letici.ai</h1>
-            <p class="intro-role">Architect &amp; media designer</p>
+            <h1 class="intro-name">leticia izquierdo</h1>
+            <p class="intro-role">architecture and interactive media designer</p>
         </div>
-        <div class="hero-scroll-hint">
-            <span>Scroll</span>
-            <div class="hero-scroll-line"></div>
+        <a class="intro-scroll" href="#content-start">scroll</a>
+    </section>
+
+    <main id="content-start">
+
+    <!-- EVERYTHING WITH A PICTURE — only under "all": projects, events and publications
+         in one stream, by date (built by app.js from the grids below) -->
+    <section id="all-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">selected work</p>
+        </div>
+        <div class="te-grid" id="all-grid"></div>
+    </section>
+
+    <!-- TALKS, PRESS & AWARDS — only under "all": the two lists further down as one, by date (built by app.js) -->
+    <section id="log-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">talks, press &amp; awards</p>
+        </div>
+        <div class="te-rows" id="log-list"></div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="works-grid-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">selected projects</p>
+        </div>
+        <div class="te-grid" id="works-grid"><!-- rendered by app.js --></div>
+        <button id="view-all-projects-btn" hidden></button>
+    </section>
+
+    <!-- EXHIBITS & EVENTS — event tiles, then the list of exhibitions, talks and events -->
+    <section id="events-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">exhibits &amp; events</p>
+            <h2 class="te-statement">exhibitions, talks and events.</h2>
+        </div>
+
+        <div id="activity-section">
+            <div class="te-grid" id="activity-featured-grid"><!-- rendered by app.js from EVENTS in work-data.js --></div>
+        </div>
+
+        <div class="te-rows" id="events-list"><!-- rendered by app.js from the sheet --></div>
+    </section>
+
+    <!-- PUBLICATIONS -->
+    <section id="research-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">publications</p>
+            <h2 class="te-statement">published work.</h2>
+        </div>
+        <div id="research-list" class="te-pubs"></div>
+        <p class="te-more"><a href="https://scholar.google.com/citations?user=YOhqs88AAAAJ&hl=es" target="_blank" rel="noopener">more on google scholar ↗</a></p>
+    </section>
+
+    <!-- PRESS & AWARDS -->
+    <section id="press-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">press</p>
+            <h2 class="te-statement">news, press and awards.</h2>
+        </div>
+        <div class="te-rows" id="press-list"><!-- rendered by app.js --></div>
+    </section>
+
+    <!-- TEACHING — classes and workshops (TEACHING in work-data.js) -->
+    <section id="teaching-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">teaching</p>
+        </div>
+
+        <div id="teaching-list" class="te-teaching"></div>
+    </section>
+
+    <!-- MAP — every place on this page, as a dot-matrix world (map.js) -->
+    <section id="map-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">places</p>
+        </div>
+        <div class="te-map" id="te-map"></div>
+        <p class="te-map-readout" id="te-map-readout"></p>
+        <div class="te-map-legend" id="te-map-legend"></div>
+    </section>
+
+    <!-- COLLABORATORS — who the work was done with (COLLABORATORS in work-data.js) -->
+    <section id="collab-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">collaborators</p>
+            <p class="te-statement te-collab" id="collab-list"><!-- rendered by app.js --></p>
         </div>
     </section>
 
-
-    <!-- WORKS — Grid asimétrico -->
-    <section id="works-grid-section">
-        <div class="container">
-            <p class="section-label-small">Selected Projects</p>
-            <h2 class="section-title-large">Work that reimagines how we<br><em>inhabit</em> our cities.</h2>
+    <!-- EDUCATION — the last block, in black, joined to the closing band (EDUCATION in work-data.js) -->
+    <section id="education-section" class="te-section">
+        <div class="te-head">
+            <p class="te-label">education</p>
         </div>
-        <div class="works-viewswitch">
-            <button type="button" class="vs-btn is-active" data-view="list">List</button>
-            <button type="button" class="vs-btn" data-view="grid">Grid</button>
-        </div>
-        <div class="projects-grid view-list" id="works-grid">
-            <!-- Rendered by app.js -->
-        </div>
-        <div class="view-all-container">
-            <button class="view-all-btn" id="view-all-projects-btn" style="display:none">
-                View more →
-            </button>
-        </div>
+        <div class="te-rows" id="education-list"><!-- rendered by app.js --></div>
     </section>
 
-    <!-- RESEARCH — Card Grid -->
-    <section id="research-section">
-        <div class="container">
-            <p class="section-label-small">Research</p>
-            <h2 class="section-title-large">Published work.</h2>
-            <div id="research-list" class="pub-grid"></div>
-            <div class="view-all-container">
-                <a href="https://scholar.google.com/citations?user=YOhqs88AAAAJ&hl=es" target="_blank" class="view-all-btn">
-                    View more research →
-                </a>
-            </div>
-        </div>
-    </section>
+    </main>
 
-    <!-- ACTIVITY SECTION -->
-    <section class="activity" id="activity-section">
-
-        <h2 class="activity-section-title">Activity.</h2>
-
-        <!-- FEATURED BENTO GRID — rendered by app.js -->
-        <div class="featured-grid" id="activity-featured-grid">
-            <!-- 3 featured cards — editorial selection -->
-            <div class="featured-card featured-card--hero">
-                <img class="featured-img" src="https://www.dropbox.com/scl/fi/lw36wtb2u8wtwkv5yiy5e/TEDx.jpg?rlkey=lx6d8ah46pqj7ncxzxhjgofrb&dl=1" alt="TEDxBoston">
-                <div class="featured-content">
-                    <span class="featured-badge featured-badge--talk">Talk · 2024</span>
-                    <div class="featured-title">Transforming Cities: AI for a Human-Centered Future</div>
-                    <div class="featured-source">TEDxBoston: Countdown to AGI</div>
-                </div>
-                <a href="https://www.media.mit.edu/events/tedxboston-countdown-to-artificial-general-intelligence/" target="_blank" class="featured-arrow">↗</a>
-            </div>
-            <div class="featured-card featured-card--sm">
-                <img class="featured-img" src="Images/NYClimate.png" alt="NYC Climate Week">
-                <div class="featured-content">
-                    <span class="featured-badge featured-badge--talk">Talk · 2025</span>
-                    <div class="featured-title">Community Carbon Impact Calculator</div>
-                    <div class="featured-source">NYC Climate Week · New York</div>
-                </div>
-            </div>
-            <div class="featured-card featured-card--sm">
-                <img class="featured-img" src="https://www.dropbox.com/scl/fi/7qggmzdi9n0rvxla000ki/SF-talk.png?rlkey=3o952rvuj152gd2ynvugisv4n&dl=1" alt="SF Zoning">
-                <div class="featured-content">
-                    <span class="featured-badge featured-badge--talk">Workshop · 2025</span>
-                    <div class="featured-title">Making Family Zoning Visible in San Francisco</div>
-                    <div class="featured-source">City Science Lab · MIT Media Lab</div>
-                </div>
-                <a href="https://blog.archive.org/event/visualizing-family-zoning-a-city-science-fair/" target="_blank" class="featured-arrow">↗</a>
-            </div>
-            <a href="drawing.html" class="featured-card featured-card--wide">
-                <img class="featured-img" src="Images/drawing/week-01-first-approach.jpg" alt="Drawing ++">
-                <div class="featured-content">
-                    <span class="featured-badge featured-badge--talk">Class · 2026</span>
-                    <div class="featured-title">Drawing ++</div>
-                    <div class="featured-source">Weekly sketches and experiments</div>
-                </div>
-                <span class="featured-arrow">↗</span>
-            </a>
-        </div>
-
-        <!-- ROTATING MENTIONS -->
-        <div class="compact-mentions compact-rotator" id="activity-compact-mentions">
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--talk"></span>
-                <span class="compact-name">TEDxBoston: Countdown to AGI</span>
-                <span class="compact-where">· Talk, 2024</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--award"></span>
-                <span class="compact-name">First Prize · Ghaf Wood Competition</span>
-                <span class="compact-where">· MITxMAF, 2025</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--talk"></span>
-                <span class="compact-name">Human Experience in Current and Future Cities</span>
-                <span class="compact-where">· Norman Foster Institute, 2025</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--workshop"></span>
-                <span class="compact-name">Urban Biometrics Workshop</span>
-                <span class="compact-where">· MIT &amp; Shanghai, 2025</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--award"></span>
-                <span class="compact-name">Holcim Scholarship Fellow</span>
-                <span class="compact-where">· Holcim Foundation, 2023</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--talk"></span>
-                <span class="compact-name">The goat brigade that stops raging fires in Chile</span>
-                <span class="compact-where">· El País (International Edition), 2025</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--talk"></span>
-                <span class="compact-name">NYC Climate Week</span>
-                <span class="compact-where">· Carbon Impact Calculator, 2025</span>
-            </div>
-            <div class="compact-item">
-                <span class="compact-dot compact-dot--talk"></span>
-                <span class="compact-name">Madrid 2050: Design Future Thinking</span>
-                <span class="compact-where">· I Foro Urbano Internacional, COAM, 2025</span>
-            </div>
-        </div>
-
-
-    </section>
+    <!-- BAND -->
+    <a class="te-band" href="about.html">available for collaborations and consulting.</a>
 
     <!-- FOOTER -->
-    <footer id="about">
-        <div class="container">
-            <div class="footer-main">
-                <div class="footer-left">
-                    <p class="footer-brand">LETICIA IZQUIERDO</p>
-                </div>
-                <div class="footer-right">
-                    <div class="social-links">
-                        <a href="https://www.linkedin.com/in/leticia-izquierdo" target="_blank">LinkedIn</a>
-                        <a href="https://www.instagram.com/letici.ai" target="_blank">Instagram</a>
-                        <a href="https://scholar.google.com/citations?user=YOhqs88AAAAJ&hl=es" target="_blank">Scholar</a>
-                        <a href="blog.html" class="blog-link">Blog</a>
-                    </div>
-                </div>
+    <footer id="about" class="te-footer">
+        <div class="te-footer-row">
+            <p class="footer-brand">leticia izquierdo</p>
+            <div class="social-links">
+                <a href="https://www.linkedin.com/in/leticia-izquierdo" target="_blank" rel="noopener">linkedin</a>
+                <a href="https://www.instagram.com/letici.ai" target="_blank" rel="noopener">instagram</a>
+                <a href="https://scholar.google.com/citations?user=YOhqs88AAAAJ&hl=es" target="_blank" rel="noopener">scholar</a>
+                <a href="blog.html" class="blog-link">blog</a>
+                <a href="about.html">about</a>
+                <button id="te-edit-toggle" hidden>reorder projects</button>
             </div>
-            <div class="footer-bottom">
-                <button class="cv-toggle" id="cv-toggle">
-                    <span>CV</span>
-                    <span class="cv-toggle-icon">+</span>
-                </button>
-                <p class="footer-copy">Leticia Izquierdo &nbsp;·&nbsp; &copy; 2026</p>
-            </div>
-            <div class="cv-content" id="cv-content">
-                <div class="cv-grid cv-grid-2">
-                    <div class="cv-column">
-                        <h4>Education</h4>
-                        <div id="education-list"></div>
-                    </div>
-                    <div class="cv-column">
-                        <h4>Experience</h4>
-                        <div id="experience-list"></div>
-                    </div>
-                </div>
-            </div>
+            <p class="footer-copy">&copy;2026 leticia izquierdo</p>
         </div>
     </footer>
+
+    <!-- REORDER BAR — only while reordering projects (localhost, or index.html?edit) -->
+    <div class="te-editbar" id="te-editbar" hidden>
+        <span id="te-edit-note">drag a project to move it · double-click for full width.</span>
+        <button id="te-edit-save">save order</button>
+        <button id="te-edit-done">done</button>
+    </div>
 
     <!-- SEARCH -->
     <div class="search-overlay" id="search-overlay">
@@ -217,7 +189,12 @@
         </div>
     </div>
 
+    <script src="work-data.js"></script>
+    <script src="project-order.js"></script>
+    <script src="publications-data.js"></script>
     <script src="config.js"></script>
     <script src="app.js"></script>
+    <script src="map-data.js"></script>
+    <script src="map.js"></script>
 </body>
 </html>

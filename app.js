@@ -336,9 +336,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderWorksStory(data.works);
       }
       // Research - card grid
-      renderResearchList(data.publications || []);
+      renderResearchList(data.publications || [], data.media || [], data.works || []);
       // Activity - bento + compact mentions
-      renderActivitySection(data.media || [], data.awards || [], data.talks || []);
+      renderActivitySection(data.media || [], data.awards || [], data.talks || [], data.works || []);
       // Upcoming events
       renderUpcoming(data.upcoming || []);
       if (data.about) renderAbout(data.about);
@@ -455,122 +455,74 @@ const FEATURED_WORKS = [
 // ======================================
 function renderWorksStory(works) {
   const container = document.getElementById('works-grid');
-  if (!container) {
-    console.log('works-grid container not found');
-    return;
-  }
-  
-  console.log('Total works received:', works.length);
-  
-  // Filtrar por columna Website si existe
-  let projectsToShow = works.filter(work => {
-    const hasWebsiteMark = work.Website === 'X' || work.website === 'x' || work.Website === 'x' || work.website === 'X';
-    const hasWebsiteColumn = work.Website !== undefined || work.website !== undefined;
-    const shouldShow = hasWebsiteColumn ? hasWebsiteMark : true;
-    const hasImage = work.image && !work.image.includes('placeholder');
-    const isArchived = ARCHIVED_WORKS.some(aw => work.title?.includes(aw));
-    // Exclude hero/intro type entries
-    const isHeroEntry = work.type === 'Hero' || work.type === 'hero';
-    return shouldShow && hasImage && !isArchived && !isHeroEntry;
-  });
+  if (!container) return;
 
-  // ── Merge Madrid Nuevo Norte + Madrid 2050 into one card ──
-  const madridNorteIdx = projectsToShow.findIndex(w =>
-    w.title?.toLowerCase().includes('nuevo norte') ||
-    w.title?.toLowerCase().includes('madrid nuevo')
-  );
-  const madrid2050Idx = projectsToShow.findIndex(w =>
-    w.title?.toLowerCase().includes('madrid 2050') ||
-    w.title?.toLowerCase().includes('¿cómo viviremos')
-  );
-  if (madridNorteIdx !== -1 && madrid2050Idx !== -1) {
-    const mn  = projectsToShow[madridNorteIdx];
-    const m50 = projectsToShow[madrid2050Idx];
-    const merged = {
-      ...m50,
-      title: 'Madrid 2050 & Nuevo Norte',
-      description: 'Strategic vision for Madrid\'s carbon-neutral future, combining the Madrid 2050 masterplan with the participatory assessment of the Madrid Nuevo Norte urban regeneration district.',
-      image: m50.image || mn.image,
-      location: 'Madrid, ES',
-    };
-    const toRemove = new Set([madridNorteIdx, madrid2050Idx]);
-    projectsToShow = projectsToShow.filter((_, i) => !toRemove.has(i));
-    projectsToShow.push(merged);
-  } else if (madridNorteIdx !== -1 && madrid2050Idx === -1) {
-    // Only Nuevo Norte exists — rename it
-    projectsToShow[madridNorteIdx].title = 'Madrid 2050 & Nuevo Norte';
-  }
+  const esc  = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
+                     .replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const real = v => (v && !/placeholder/i.test(v)) ? v : '';
 
-  console.log('Projects to show:', projectsToShow.length);
+  // 1 · curated list (work-data.js)
+  const curated = (typeof PROJECTS !== 'undefined') ? PROJECTS : [];
+  const taken = new Set();
+  curated.forEach(p => { taken.add(norm(p.title)); (p.aka || []).forEach(a => taken.add(norm(a))); });
+  (typeof HIDDEN_PROJECTS !== 'undefined' ? HIDDEN_PROJECTS : []).forEach(t => taken.add(norm(t)));   // never shown
 
-  if (projectsToShow.length === 0) {
-    container.innerHTML = '<div style="padding:4rem;text-align:center;color:#999">Loading projects...</div>';
-    return;
-  }
+  // 2 · projects marked with an X in the sheet that are not already above
+  const fromSheet = (works || [])
+    .filter(w => String(w.Website || '').trim().toUpperCase() === 'X')
+    .filter(w => /^(project|class_project)$/i.test(String(w.type || '').trim()))
+    .filter(w => !taken.has(norm(w.title)))
+    // a sheet title that only adds a subtitle to a curated one ("Madrid Nuevo Norte: …") is the same project
+    .filter(w => !curated.some(p => norm(p.title).length >= 8 && norm(w.title).startsWith(norm(p.title))))
+    .sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0))
+    .map(w => ({
+      title: w.title,
+      year: w.year,
+      place: w.location,
+      description: w.description,
+      image: real(w.image),
+      link: w.link,
+      tags: tagsFor(w.type)
+    }));
 
-  const INITIAL_PROJECTS = 3;
-  const hasMore = projectsToShow.length > INITIAL_PROJECTS;
+  // 3 · the order saved in project-order.js wins; anything not listed there comes after
+  const order = (typeof PROJECT_ORDER !== 'undefined' ? PROJECT_ORDER : []).map(norm);
+  const rank  = p => { const i = order.indexOf(norm(p.title)); return i === -1 ? order.length : i; };
+  const full  = (typeof PROJECT_FULL !== 'undefined' ? PROJECT_FULL : []).map(norm);
+  const all = curated.concat(fromSheet)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
+    .map(x => x.p);
+  console.log('Projects:', curated.length, 'curated +', fromSheet.length, 'from the sheet');
 
-  const renderCard = (work, index) => {
-    const isHidden = index >= INITIAL_PROJECTS ? 'hidden-project' : '';
-    const imgUrl = work.image || '';
-    const meta = [work.year, work.location].filter(Boolean).join(' · ');
+  container.innerHTML = all.map(p => {
+    const tags  = p.tags || [];
+    const meta  = [p.year, p.place].filter(Boolean).join(' · ');
+    const chips = tags.map(t => `<button type="button" class="tag-chip" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+    const img   = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy"${p.focus ? ` style="object-position:${esc(p.focus)}"` : ''} onerror="this.remove()">` : '';
+    const href  = p.id ? 'project.html?id=' + encodeURIComponent(p.id) : p.link;   // a project with a page of its own opens it
     const inner = `
-        <div class="work-media"><img src="${imgUrl}" alt="${(work.title || '').replace(/"/g, '')}" loading="lazy"></div>
-        <div class="work-caption">
-          <span class="work-title">${work.title}</span>
-          ${meta ? `<span class="work-meta">${meta}</span>` : ''}
+        <div class="te-media"${p.video ? ` data-video="${esc(p.video)}"` : ''}><span class="te-media-type">${esc(p.title)}</span>${img}</div>
+        <div class="te-cap">
+          <span class="te-name">${esc(p.title)}</span>${href ? `<span class="te-go">${p.id ? '→' : '↗'}</span>` : ''}
+          ${p.description ? `<span class="te-desc">${esc(p.description)}</span>` : ''}
+          ${meta ? `<span class="te-meta">${esc(meta)}</span>` : ''}
+          ${chips ? `<span class="item-tags">${chips}</span>` : ''}
         </div>`;
-    return work.link
-      ? `<a class="project-card work-item ${isHidden}" href="${work.link}" target="_blank" rel="noopener">${inner}</a>`
-      : `<div class="project-card work-item ${isHidden}">${inner}</div>`;
-  };
-
-  container.innerHTML = projectsToShow.map((w, i) => renderCard(w, i)).join('');
-
-  // View all button
-  const btn = document.getElementById('view-all-projects-btn');
-  if (btn) {
-    if (hasMore) {
-      btn.style.display = 'inline-flex';
-      btn.textContent = 'View more →';
-      btn.addEventListener('click', () => {
-        const isExpanded = btn.dataset.expanded === 'true';
-
-        if (!isExpanded) {
-          // Show all hidden projects
-          const hidden = container.querySelectorAll('.hidden-project');
-          hidden.forEach((el, i) => {
-            el.classList.remove('hidden-project');
-            el.style.animationDelay = `${i * 0.07}s`;
-            el.style.animation = 'cardFadeUp 0.5s ease forwards';
-          });
-          btn.textContent = '← See less';
-          btn.dataset.expanded = 'true';
-        } else {
-          // Hide projects beyond INITIAL_PROJECTS again
-          const allCards = container.querySelectorAll('.project-card');
-          allCards.forEach((el, i) => {
-            if (i >= INITIAL_PROJECTS) {
-              el.classList.add('hidden-project');
-              el.style.animation = '';
-            }
-          });
-          btn.textContent = 'View more →';
-          btn.dataset.expanded = 'false';
-          // Scroll back up to the works section
-          container.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-    } else {
-      btn.style.display = 'none';
-    }
-  }
+    const attrs = ` data-tags="${esc(tags.join('|'))}" data-title="${esc(p.title)}"`;
+    const size  = full.includes(norm(p.title)) ? ' te-full' : '';
+    return href
+      ? `<a class="te-tile work-item${size}" href="${esc(href)}"${p.id ? '' : ' target="_blank" rel="noopener"'}${attrs}>${inner}</a>`
+      : `<div class="te-tile work-item${size}"${attrs}>${inner}</div>`;
+  }).join('');
 }
 
 // ======================================
 // DEMO DATA FALLBACK
 // ======================================
+// Shown only when the Google Sheet cannot be read (and in previews without network).
+// Keep it to rows that really are in the sheet: nothing here may be a placeholder.
 function loadDemoData() {
   console.log('Loading demo data...');
   
@@ -583,16 +535,8 @@ function loadDemoData() {
       { year: 2025, type: 'Project', title: 'Generative Experiences: LLM Agent-Based Modeling and Citizen Narratives to Rehearse Urban Futures', description: 'A simulation platform for human behavior.', location: 'San Francisco, US', image: 'Images/SF.png', link: '', Website: 'X' },
       // 3 — Spirit Animals / Animal Robots
       { year: 2026, type: 'Project', title: 'Spirit Animals: Building animal-like robots as companions for cities to come', description: 'Designing companions for the city.', location: 'Boston, US', image: 'Images/spirit-animals.png', link: '', Website: 'X' },
-      // 4 — Madrid (merged)
-      { year: 2026, type: 'Project', title: 'Madrid 2050 & Nuevo Norte', description: 'Strategic vision for Madrid\'s carbon-neutral future, combining the Madrid 2050 masterplan with the participatory assessment of the Madrid Nuevo Norte urban regeneration district.', location: 'Madrid, ES', image: 'Images/Canopy.jpg', link: '', Website: 'X' },
       // 5 — PIX
       { year: 2019, type: 'Project', title: 'PIX: Rebuild the City with Autonomous Mobility', description: 'Self-driving mobility initiative exploring how autonomous vehicles can reshape urban infrastructure and public space.', location: 'Guiyang, CN', image: 'Images/PIX.png', link: '', Website: 'X' },
-      // — Additional projects (revealed on "View all") —
-      { year: 2024, type: 'Project', title: 'Canopy: Urban Forestry & Biophilic Infrastructure', description: 'Parametric canopy system that integrates native tree species into urban street grids to reduce heat islands and improve air quality.', location: 'Boston, US', image: 'Images/Canopy.jpg', link: '', Website: 'X' },
-      { year: 2024, type: 'Project', title: 'Neighborhood-Scale Carbon Emissions Impact', description: 'Interactive tool engaging residents in measuring and visualizing community-level carbon footprints to drive behavioral and policy change.', location: 'New York, US', image: 'Images/20241116_NAHM_AM_146.png', link: '', Website: 'X' },
-      { year: 2023, type: 'Project', title: 'Gastronomy, Territory & Sustainability', description: 'Mapping the relationship between food systems, land use, and cultural identity across Spanish cities.', location: 'Spain', image: 'Images/gastronomy.png', link: '', Website: 'X' },
-      { year: 2023, type: 'Project', title: 'Becoming Cities: Adaptive Urbanism in Transition Zones', description: 'Research and exhibition exploring how informal settlements evolve into formal urban fabrics in Latin American cities.', location: 'Biennale', image: 'Images/bienale.jpg', link: '', Website: 'X' },
-      { year: 2022, type: 'Project', title: 'Affordable Housing: Norman Foster Foundation Workshop', description: 'Interdisciplinary workshop co-designing scalable affordable housing strategies for post-pandemic Mediterranean cities.', location: 'Madrid, ES', image: 'Images/Cities NFF.png', link: 'https://d1f6o4licw9har.cloudfront.net/flip/NFF22/54/index.html', Website: 'X' },
     ],
     publications: [
       { year: 2026, title: 'Comparative assessment of women\'s safety and mobility research methods in informal neighborhoods', journal: 'Nature NPJ Urban Sustainability', link: 'https://www.nature.com/articles/s42949-026-00358-5', image: 'Images/20241116_NAHM_AM_146.png', Website: 'X' },
@@ -608,7 +552,7 @@ function loadDemoData() {
       // Compact mentions
       { year: 2025, title: 'Community Carbon Impact Calculator', institution: 'NYC Climate Week', link: '', image: '', Website: 'X' },
       { year: 2025, title: 'Madrid 2050: Design Future Thinking', institution: 'COAM International Forum', link: 'https://www.instagram.com/letici.ai/p/DR0HbbfkSEr/', image: '', Website: 'X' },
-      { year: 2025, title: 'Urban Biometrics Workshop', institution: 'MIT & Shanghai', link: '', image: '', Website: 'X' },
+      { year: 2025, title: 'Urban Biometrics (Vital Cities): Sensing the City', institution: 'MIT & Shanghai', link: '', image: '', Website: 'X' },
     ],
     media: [
       // El País → right-bottom card (international press, strong image)
@@ -640,7 +584,7 @@ function loadDemoData() {
     renderWorksStory(demoData.works);
   }
   renderResearchList(demoData.publications || []);
-  renderActivitySection(demoData.media || [], demoData.awards || [], demoData.talks || []);
+  renderActivitySection(demoData.media || [], demoData.awards || [], demoData.talks || [], demoData.works || []);
   renderUpcoming(demoData.upcoming || []);
 }
 
@@ -830,7 +774,7 @@ function renderVisualCarousel(media, awards, talks) {
     ...m,
     itemType: 'Media',
     venue: m.outlet,
-    image: m.image || null
+    image: realImage(m.image) || localCover(m.title)
   }));
   
   const awardItems = awardsFiltered.map(a => ({
@@ -1042,59 +986,128 @@ function renderTextList(media, talks, awards = []) {
 // ======================================
 // RESEARCH LIST RENDER (Zoox Style - Image + List for Publications & Talks)
 // ======================================
-function renderResearchList(publications) {
+function renderResearchList(publications, media, works) {
   const listContainer = document.getElementById('research-list');
   if (!listContainer) {
     console.log('research-list container not found');
     return;
   }
 
-  const pubItems = publications.map(p => ({
-    ...p,
+  // Covers that live in the repo, for entries with no image in the sheet
+  const LOCAL_COVERS = [
+    [/becoming|spanish pavilion/i,                         'Images/becoming.webp'],
+    [/affordable housing|norman foster/i,                   'Images/Cities NFF.png'],
+    [/m[áa]s habitar|bienal espa|bienal de arquitectura/i,  'Images/bienale.jpg'],
+    [/interactions|neighborhood-scale carbon/i,             'Images/catalog-open-ps-ExihbitX.png'],
+    [/community carbon impact/i,                            'Images/20241116_NAHM_AM_146.png'],
+    [/climate week|carbon impact calculator/i,              'Images/climate-newyork.png'],
+    [/gastronomy/i,                                         'Images/gastronomy.png'],
+    [/zoning/i,                                             'Images/SF-talk.png'],
+    [/ghaf|canopy/i,                                        'Images/Canopy.jpg'],
+    [/spirit animals/i,                                     'Images/spirit-animals.png']
+  ];
+  const localCover = t => (LOCAL_COVERS.find(([re]) => re.test(t || '')) || [])[1] || null;
+  const realImage = v => (v && !/placeholder/i.test(v)) ? v : null;
+
+  const clean = v => (v == null ? '' : String(v)).replace(/\s+/g, ' ').trim();
+  const esc = v => clean(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const onSite = it => {
+    const v = clean(it.Website || it.website).toUpperCase();
+    return v === '' || v === 'X';
+  };
+
+  // Journals / conferences / books ── from publications
+  const pubs = (publications || []).filter(onSite).map(p => ({
+    type: 'Publication',
+    title: p.title,
     venue: p.journal || p.venue || '',
-    image: p.image || null
+    year: p.year,
+    link: p.link,
+    image: realImage(p.image) || localCover(p.title) || localCover(p.journal || p.venue),
+    authors: p.authors || ''
   }));
 
-  // Filter by Website column if it exists
-  const hasWebsiteColumn = pubItems.some(p => p.Website !== undefined || p.website !== undefined);
-  let itemsToShow;
+  // Press ── from media
+  const press = (media || []).filter(onSite).map(m => ({
+    type: 'Media',
+    title: m.title,
+    venue: m.outlet || m.institution || '',
+    year: m.year,
+    link: m.link,
+    image: realImage(m.image) || localCover(m.title)
+  }));
 
-  if (hasWebsiteColumn) {
-    const filtered = pubItems.filter(p => {
-      const v = (p.Website || p.website || '').toString().trim().toUpperCase();
-      return v === 'X';
-    });
-    // Move 'Lomas del Centinela' pub to last
-    const lastIdx = filtered.findIndex(p =>
-      ['informal urbanism', 'Lomas del Centinela'].some(k => p.title?.toLowerCase().includes(k.toLowerCase()))
-    );
-    const ordered = [...filtered];
-    if (lastIdx !== -1) { const lp = ordered.splice(lastIdx, 1)[0]; ordered.push(lp); }
-    itemsToShow = ordered.slice(0, 3);
-  } else {
-    itemsToShow = pubItems.filter(p =>
-      !['Gastronomy', 'Humanized Agent-based', 'Authorea'].some(k => p.title?.includes(k))
-    ).slice(0, 3);
-  }
+  // Exhibitions ── from works
+  const exhibitions = (works || []).filter(onSite)
+    .filter(w => /^exhibit(ion)?$/i.test(clean(w.type)))
+    .map(w => ({
+      type: 'Exhibit',
+      title: w.title,
+      venue: w.institution || w.location || '',
+      year: w.year,
+      link: w.link,
+      image: realImage(w.image) || localCover(w.title) || localCover(w.institution)
+    }));
 
-  console.log('Rendering publications grid:', itemsToShow.length);
+  const isBook = it => /catalog|catálogo|biennale|bienal|pavilion|book|magazine|review|foundation/i.test(it.venue || '');
 
-  listContainer.innerHTML = itemsToShow.map((item, i) => {
-    const hasImage = item.image && item.image.length > 0;
-    const typeLabel = item.type || item.itemType || 'Publication';
-    return `
-      <div class="pub-card" style="animation-delay:${i * 0.07}s"
-           ${item.link ? `onclick="window.open('${item.link}','_blank')" style="cursor:pointer;animation-delay:${i * 0.07}s"` : ''}>
-        ${hasImage
-          ? `<img class="pub-thumb" src="${item.image}" alt="${item.title}" loading="lazy">`
-          : `<div class="pub-thumb pub-thumb--no-img"></div>`}
-        <div class="pub-body">
-          <div class="pub-title">${item.title}</div>
-          <div class="pub-meta">${item.venue ? item.venue + ' · ' : ''}${item.year}</div>
-        </div>
-      </div>
-    `;
-  }).join('');
+  // Curated list (publications-data.js) wins over the sheet for publications
+  const curated = (typeof PUBLICATIONS !== 'undefined' && PUBLICATIONS.length)
+    ? (typeof PUBLICATION_GROUPS !== 'undefined' ? PUBLICATION_GROUPS : []).map(g => ({
+        label: g.label,
+        key: g.key,          // pub-group--<key>: lets a group have its own layout (te.css)
+        items: PUBLICATIONS.filter(x => x.group === g.key).map(x => ({
+          type: 'Publication',
+          title: x.title,
+          venue: x.venue,
+          year: x.year,
+          link: x.story ? ('project.html?id=' + encodeURIComponent(x.story) + '&paper=1')    // told on a project page: opens it under the paper’s title
+              : x.id ? ('publication.html?id=' + encodeURIComponent(x.id)) : x.link,
+          internal: !!(x.story || x.id),
+          note: x.note,
+          authors: x.authors,
+          image: x.cover || localCover(x.title) || localCover(x.venue),
+          fill: !!x.coverFill && !x.tileCover,
+          spread: (!!x.coverSpread || !!x.coverWide) && !x.tileCover,   // with tileCover these describe the picture of the main page, not the cover
+          whole: !!x.coverWide && !x.tileCover,
+          focus: x.tileCover ? '' : (x.coverFocus || '')
+        }))
+      })).filter(g => g.items.length)
+    : null;
+
+  // exhibitions are listed under "exhibits & events" (renderActivitySection)
+  const GROUPS = curated ? curated : [
+    { label: 'Papers',               items: pubs.filter(p => !isBook(p)) },
+    { label: 'Books & catalogues',   items: pubs.filter(isBook) }
+  ];
+
+  const byYear = (a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0);
+
+  const card = it => {
+    const cover = it.image
+      ? `<img class="cover-img" src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy"${it.focus ? ` style="object-position:${esc(it.focus)}"` : ''}>`
+      : `<div class="cover-type"><span>${esc(it.venue || it.title)}</span></div>`;
+    const caption = `${esc(it.title)}${it.venue ? ' | ' + esc(it.venue) : ''}${it.year ? ' (' + esc(it.year) + ')' : ''}`;
+    const note = it.note ? `<p class="cover-note">${esc(it.note)}</p>` : '';
+    const inner = `<div class="cover${(it.fill || it.spread) && !it.whole ? ' cover--fill' : ''}${it.spread ? ' cover--spread' : ''}${it.whole ? ' cover--whole' : ''}">${cover}</div><p class="cover-caption">${caption}</p>${note}${tagChips(it.type)}`;
+    const target = it.internal ? '' : ' target="_blank" rel="noopener"';
+    const cls = 'pub-item' + (it.spread ? ' pub-item--spread' : '');   // a two-page spread takes two columns
+    return clean(it.link)
+      ? `<a class="${cls}" href="${esc(it.link)}"${target}${tagAttr(it.type)}>${inner}</a>`
+      : `<div class="${cls}"${tagAttr(it.type)}>${inner}</div>`;
+  };
+
+  const html = GROUPS
+    .filter(g => g.items.length)
+    .map(g => `
+      <section class="pub-group${g.key ? ' pub-group--' + g.key : ''}">
+        <h3 class="pub-group-title">${g.label}</h3>
+        <div class="pub-covers">${g.items.sort(byYear).map(card).join('')}</div>
+      </section>`)
+    .join('');
+
+  listContainer.innerHTML = html || '<p class="pub-empty">No publications yet.</p>';
+  console.log('Rendering publications:', GROUPS.map(g => g.label + ':' + g.items.length).join(' '));
 }
 
 // Update research image on hover - cambio instantáneo como Zoox
@@ -1347,6 +1360,8 @@ function renderAbout(about) {
   
   // Education - top 3 only
   const educationList = document.getElementById('education-list');
+  const experienceBox = document.getElementById('experience-list');
+  if (!educationList || !experienceBox) return;   // the home page no longer shows the mini CV
   about.education.sort((a, b) => b.year - a.year);
   educationList.innerHTML = about.education.slice(0, MAX_ITEMS).map(edu => `
     <div class="education-item">
@@ -1479,57 +1494,78 @@ function renderHeroMedia(data) {
 // ======================================
 // ACTIVITY SECTION RENDER (bento + compact)
 // ======================================
-function renderActivitySection(media, awards, talks) {
-  // The 3 featured bento cards are a fixed editorial choice — they don't change with the sheet.
-  // The compact mentions are populated dynamically from the sheet.
-  const compactMentions = document.getElementById('activity-compact-mentions');
-  if (!compactMentions) return;
+function renderActivitySection(media, awards, talks, works) {
+  const esc = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
+                    .replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const onSite = i => String(i.Website || i.website || '').trim().toUpperCase() === 'X';
+  const byYear = (a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0);
 
-  // Merge all items and tag them
-  const all = [
-    ...media.map(m  => ({ ...m, itemType: 'Media',    venue: m.outlet || m.institution })),
-    ...awards.map(a => ({ ...a, itemType: 'Award',    venue: a.institution })),
-    ...talks.map(t  => ({ ...t, itemType: 'Talk',     venue: t.institution })),
-  ];
-
-  // Filter by Website column if present
-  const hasWebsiteCol = all.some(i => i.Website !== undefined || i.website !== undefined);
-  const visible = hasWebsiteCol
-    ? all.filter(i => (i.Website || i.website || '').toString().trim().toUpperCase() === 'X')
-    : all;
-
-  if (visible.length === 0) return;
-
-  // Exclude the 3 hardcoded featured items from the compact list
-  const featuredTitles = [
-    'transforming cities',     // TEDxBoston
-    'carbon impact calculator', // NYC Climate Week
-    'family zoning',           // SF Workshop
-  ];
-  const isFeatured = (title) => featuredTitles.some(k => title?.toLowerCase().includes(k));
-
-  // For compact: past items only (year ≤ current year), no images needed
-  const currentYear = new Date().getFullYear();
-  const compact = visible
-    .filter(i => !isFeatured(i.title) && i.year <= currentYear)
-    .sort((a, b) => b.year - a.year)
-    .slice(0, 6);
-
-  if (compact.length === 0) return;
-
-  const dotClass = {
-    Media: 'compact-dot--talk',
-    Award: 'compact-dot--award',
-    Talk:  'compact-dot--talk',
+  const row = r => {
+    const inner = `
+        <span class="te-row-year">${esc(r.year)}</span>
+        <span class="te-row-type">${esc(r.kind)}</span>
+        <span class="te-row-title">${esc(r.title)}</span>
+        <span class="te-row-where">${esc(r.where)}</span>
+        <span class="te-row-go">${r.link ? '↗' : ''}</span>`;
+    const attrs = ` data-tags="${esc(r.tags.join('|'))}"`;
+    return r.link
+      ? `<a class="te-row" href="${esc(r.link)}" target="_blank" rel="noopener"${attrs}>${inner}</a>`
+      : `<div class="te-row"${attrs}>${inner}</div>`;
   };
 
-  compactMentions.innerHTML = compact.map(item => `
-    <div class="compact-item">
-      <span class="compact-dot ${dotClass[item.itemType] || 'compact-dot--talk'}"></span>
-      <span class="compact-name">${item.title}</span>
-      <span class="compact-where">· ${[item.venue, item.year].filter(Boolean).join(', ')}</span>
-    </div>
-  `).join('');
+  // EXHIBITS & EVENTS — exhibitions, talks, workshops and events marked with an X in the sheet.
+  // The ones already shown as tiles (EVENTS in work-data.js) or listed under teaching
+  // (TEACHING in work-data.js) are skipped.
+  const eventsBox = document.getElementById('events-list');
+  if (eventsBox) {
+    const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const tiles = [];
+    (typeof EVENTS !== 'undefined' ? EVENTS : []).forEach(e => [e.title].concat(e.aka || []).forEach(t => tiles.push(norm(t))));
+    const taught = [];
+    (typeof TEACHING !== 'undefined' ? TEACHING : []).forEach(e => taught.push(norm(e.title)));
+    (typeof TALKS !== 'undefined' ? TALKS : []).forEach(t => taught.push(norm(t.title)));   // listed by hand below
+    const inTiles = t => { const n = norm(t.title); return n && tiles.concat(taught).some(k => k.includes(n) || n.includes(k)); };
+    const exhibits = (works || []).filter(w => /^exhibit(ion)?$/i.test(String(w.type || '').trim()));
+    const rows = (talks || []).concat(exhibits)
+      .filter(onSite)
+      .filter(t => !inTiles(t))
+      .sort(byYear)
+      .map(t => {
+        const kind = String(t.type || 'talk').toLowerCase();
+        return {
+          year: t.year, kind, title: t.title, link: t.link,
+          where: [t.institution, t.location].filter(Boolean).join(' — '),
+          tags: tagsFor(kind).length ? tagsFor(kind) : ['Exhibits & Events']
+        };
+      });
+    const extra = (typeof TALKS !== 'undefined' ? TALKS : []).map(t => ({
+      year: t.year, kind: t.kind || 'talk', title: t.title, link: t.link || '', where: t.where || '', tags: ['Exhibits & Events']
+    }));
+    eventsBox.innerHTML = rows.concat(extra).sort(byYear).map(row).join('');
+  }
+
+  // PRESS & AWARDS — curated news and awards (work-data.js) + media from the sheet
+  const pressBox = document.getElementById('press-list');
+  if (pressBox) {
+    const news = (typeof NEWS !== 'undefined' ? NEWS : []).map(n => ({
+      year: n.year, kind: n.kind || 'news', title: n.title, where: n.source || '', link: n.link, tags: []
+    }));
+    const key = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const extra = {};
+    Object.entries(typeof PRESS_LINKS !== 'undefined' ? PRESS_LINKS : {}).forEach(([t, url]) => { extra[key(t)] = url; });
+    const inNews = m => news.some(n => key(n.title) === key(m.title));   // already listed by hand (NEWS)
+    const press = (media || []).filter(onSite).filter(m => !inNews(m)).map(m => ({
+      year: m.year, kind: 'press', title: m.title, where: m.outlet || m.institution || '', link: m.link || extra[key(m.title)] || '', tags: []
+    }));
+    // awards: the curated list (AWARDS in work-data.js) wins over the sheet
+    const curated = (typeof AWARDS !== 'undefined' && AWARDS.length) ? AWARDS : null;
+    const prizes = curated
+      ? curated.map(a => ({ year: a.year, kind: 'award', title: a.title, where: a.where || '', link: a.link || '', tags: [] }))
+      : (awards || []).filter(onSite).map(a => ({
+          year: a.year, kind: 'award', title: a.title, where: [a.institution, a.location].filter(Boolean).join(' — '), link: '', tags: []
+        }));
+    pressBox.innerHTML = news.concat(press, prizes).sort(byYear).map(row).join('');
+  }
 }
 
 // ======================================
@@ -1648,6 +1684,36 @@ function initScrollProgress() {
 }
 
 
+
+// ======================================
+// CATEGORY TAGS (nav filters)
+// Derived from the sheet "Type" column.
+// ======================================
+const TAGS_BY_TYPE = {
+  'project':            ['Cities'],
+  'class_project':      ['Design'],
+  'exhibit':            ['Exhibits & Events'],
+  'exhibition':         ['Exhibits & Events'],
+  'publication':        ['Publications'],
+  'publication-review': ['Publications'],
+  'workshop':           ['Exhibits & Events'],
+  'talk':               ['Exhibits & Events'],
+  'event':              ['Exhibits & Events']
+  // classes (TEACHING in work-data.js) carry 'Teaching'
+  // news, press and awards carry no tag: they only show under "all"
+};
+function tagsFor(type) {
+  return TAGS_BY_TYPE[String(type || '').trim().toLowerCase()] || [];
+}
+function tagAttr(type) {
+  const t = tagsFor(type);
+  return t.length ? ` data-tags="${t.join('|')}"` : '';
+}
+function tagChips(type) {
+  const t = tagsFor(type);
+  return t.length ? `<span class="item-tags">${t.map(x => `<button type="button" class="tag-chip" data-tag="${x}">${x}</button>`).join('')}</span>` : '';
+}
+
 // ======================================
 // SITE SEARCH (nav → Search)
 // ======================================
@@ -1670,8 +1736,11 @@ function initScrollProgress() {
     const collect = () => {
       const groups = [
         ['Project',     '#works-grid .work-item'],
-        ['Research',    '#research-list > *'],
-        ['Activity',    '#activity-section .featured-card, #activity-compact-mentions > *']
+        ['Teaching',    '#teaching-list .te-row'],
+        ['Publication', '#research-list .pub-item'],
+        ['Event',       '#activity-section .te-tile:not(.te-filter-only), #events-list > *'],
+        ['Press',       '#press-list > *'],
+        ['Education',   '#education-list > *']
       ];
       const items = [];
       groups.forEach(([kind, sel]) => {
@@ -1732,4 +1801,478 @@ document.addEventListener('DOMContentLoaded', () => {
       if (content && toggle && !content.classList.contains('open')) toggle.click();
     });
   }
+});
+
+
+// ======================================
+// FILTER ROW  (all · cities · design · exhibits & events · teaching · publications)
+// "all" shows everything; every other tab keeps only what carries that tag.
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const SECTIONS = ['#works-grid-section', '#events-section', '#teaching-section', '#research-section', '#press-section', '#education-section', '#collab-section'];
+  const BLOCKS   = ['#activity-section', '#events-list', '#teaching-list'];   // parts of the events and teaching sections
+  let current = 'All';
+
+  // The wall of tiles: every tile takes one column (three on a screen, two on a phone —
+  // see IMAGE WALL in te.css). A full-width tile (.te-full) takes a row of its own; the
+  // row before it, and the last row of the grid, are closed by widening their last tile
+  // so no hole is left. Recomputed on what is visible, and when the window changes size.
+  function layoutTiles() {
+    document.querySelectorAll('.te-grid').forEach(grid => {
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+      let used = 0, last = null;
+      const closeRow = () => {
+        if (last && used) {                       // an unfinished row: its last tile takes the empty columns
+          const span = 1 + (cols - used);
+          last.classList.add(span >= cols ? 'te-w4' : 'te-w2');
+        }
+        used = 0; last = null;
+      };
+      grid.querySelectorAll('.te-tile').forEach(t => {
+        t.classList.remove('te-w2', 'te-w4');
+        if (t.classList.contains('filtered-out')) return;
+        if (t.classList.contains('te-full')) { closeRow(); return; }
+        used = (used + 1) % cols;
+        last = used ? t : null;
+      });
+      closeRow();
+    });
+  }
+
+  // Order of the project tiles: PROJECT_ORDER under "all" (the order they are rendered in),
+  // CATEGORY_ORDER[tab] under a tab — its projects first, the rest after them as in "all".
+  function orderTiles() {
+    const grid = document.getElementById('works-grid');
+    if (!grid) return;
+    const norm  = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const tiles = [...grid.querySelectorAll('.te-tile')];
+    if (tiles.some(t => t.dataset.pos == null)) tiles.forEach((t, i) => { t.dataset.pos = i; });   // just rendered
+    const cats = (typeof CATEGORY_ORDER !== 'undefined' && CATEGORY_ORDER) || {};
+    const rank = (cats[current] || []).map(norm);
+    const key  = t => { const r = rank.indexOf(norm(t.dataset.title)); return r < 0 ? rank.length + Number(t.dataset.pos) : r; };
+    const want = tiles.slice().sort((a, b) => key(a) - key(b));
+    if (want.every((t, i) => t === tiles[i])) return;   // already in place
+    want.forEach(t => grid.appendChild(t));
+  }
+
+  // Under "all" everything that has a picture — projects, events, publications — is shown
+  // as one stream, newest first, without sections. The tiles are copies of the ones in the
+  // grids below (which stay hidden under "all" and come back under their tabs).
+  // MOVING TILES — a tile whose project has a video plays it, muted and looped, only while it is on screen
+  const armed = new WeakSet();
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const watch = ('IntersectionObserver' in window && !still) ? new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const box = en.target;
+      let v = box.querySelector('video');
+      if (en.isIntersecting) {
+        if (!v) {
+          v = document.createElement('video');
+          v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+          v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+          v.addEventListener('playing', () => v.classList.add('is-on'), { once: true });
+          v.addEventListener('error', () => v.remove());
+          v.src = box.dataset.video;
+          box.appendChild(v);
+        }
+        const go = v.play(); if (go && go.catch) go.catch(() => {});
+      } else if (v) v.pause();
+    });
+  }, { threshold: 0.35 }) : null;
+  function armVideos() {
+    if (!watch) return;
+    document.querySelectorAll('.te-media[data-video]').forEach(m => { if (!armed.has(m)) { armed.add(m); watch.observe(m); } });
+  }
+
+  function buildAllGrid() {
+    const grid = document.getElementById('all-grid');
+    if (!grid) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const yearOf = el => {
+      const t  = ((el.querySelector('.te-meta') || {}).textContent || '');
+      const ys = (t.match(/(19|20)\d{2}/g) || []).map(Number);
+      return ys.length ? Math.max.apply(null, ys) : 0;
+    };
+    const copy = (sel, kind) => [...document.querySelectorAll(sel)]
+      .filter(e => !e.classList.contains('te-filter-only'))
+      .map(e => {
+        const c = e.cloneNode(true);
+        c.classList.remove('filtered-out', 'te-w2', 'te-w4', 'te-dragging');
+        c.classList.add('te-clone');
+        c.removeAttribute('data-tags');
+        c.removeAttribute('draggable');
+        return { el: c, year: yearOf(e), kind };
+      });
+    const pubs = (typeof PUBLICATIONS !== 'undefined' ? PUBLICATIONS : []).filter(p => !p.onlyInPublications).map(p => {   // onlyInPublications: kept off the main page
+      const own  = p.story || p.id;     // a page on this site: the project page that tells the paper, or a publication page
+      const href = p.story ? 'project.html?id=' + encodeURIComponent(p.story) + '&paper=1'
+                 : p.id ? 'publication.html?id=' + encodeURIComponent(p.id) : (p.link || '');
+      const el = document.createElement(href ? 'a' : 'div');
+      el.className = 'te-tile te-tile--pub te-clone' + ((p.coverWide || p.coverFill) ? ' te-tile--pubfill' : '') + (p.coverSpread ? ' te-tile--pubspread' : '');   // a figure or a photo fills the square; a cover keeps a white margin
+      if (href) { el.href = href; if (!own) { el.target = '_blank'; el.rel = 'noopener'; } }
+      el.innerHTML = `
+        <div class="te-media"><span class="te-media-type">${esc(p.title)}</span>${(p.tileCover || p.cover) ? `<img src="${esc(p.tileCover || p.cover)}" alt="${esc(p.title)}" loading="lazy"${p.coverFocus ? ` style="object-position:${esc(p.coverFocus)}"` : ''} onerror="this.remove()">` : ''}</div>
+        <div class="te-cap">
+          <span class="te-name">${esc(p.title)}</span>${href ? `<span class="te-go">${own ? '→' : '↗'}</span>` : ''}
+          <span class="te-desc">${esc(p.venue || '')}</span>
+          <span class="te-meta">${esc(['publication', p.year].filter(Boolean).join(' · '))}</span>
+        </div>`;
+      return { el, year: parseInt(p.year) || 0, kind: 'publication' };
+    });
+    const items = copy('#works-grid .te-tile', 'project').concat(copy('#activity-featured-grid .te-tile', 'event'), pubs);
+
+    // newest first; inside a year the three kinds take turns, so they mix
+    const years = [...new Set(items.map(i => i.year))].sort((a, b) => (b || -1) - (a || -1));
+    const out = [];
+    years.forEach(y => {
+      const lanes = ['project', 'event', 'publication'].map(k => items.filter(i => i.year === y && i.kind === k));
+      while (lanes.some(l => l.length)) lanes.forEach(l => { if (l.length) out.push(l.shift()); });
+    });
+    // the opener (the first project of PROJECT_ORDER) keeps the first place
+    const first = (typeof PROJECT_ORDER !== 'undefined' && PROJECT_ORDER[0]) || '';
+    const k = out.findIndex(i => i.kind === 'project' && i.el.dataset.title === first);
+    if (k > 0) out.unshift(out.splice(k, 1)[0]);
+
+    grid.innerHTML = '';
+    out.forEach(i => grid.appendChild(i.el));
+  }
+
+  // TALKS, PRESS & AWARDS as one list under "all": copies of the rows of the two lists, newest first
+  function buildLog() {
+    const box = document.getElementById('log-list');
+    if (!box) return;
+    const rows = [...document.querySelectorAll('#events-list > .te-row, #press-list > .te-row')].map((e, i) => {
+      const c = e.cloneNode(true);
+      c.classList.remove('filtered-out');
+      c.classList.add('te-clone');
+      c.removeAttribute('data-tags');
+      return { el: c, year: parseInt((e.querySelector('.te-row-year') || {}).textContent) || 0, i };
+    }).sort((x, y) => y.year - x.year || x.i - y.i);
+    box.replaceChildren(...rows.map(r => r.el));
+  }
+
+  function apply(tag) {
+    current = tag || 'All';
+    document.body.dataset.filter = current;
+    const all = current === 'All';
+    document.body.classList.toggle('view-all', all);
+    if (all) { buildAllGrid(); buildLog(); }
+
+    document.querySelectorAll('[data-tags]').forEach(el => {
+      const tags = (el.dataset.tags || '').split('|').filter(Boolean);
+      // .te-filter-only: shown under its tab only (it is already on the page under "all")
+      el.classList.toggle('filtered-out', all ? el.classList.contains('te-filter-only') : !tags.includes(current));
+    });
+
+    document.querySelectorAll('.pub-group').forEach(g => {
+      const any = [...g.querySelectorAll('.pub-item')].some(i => !i.classList.contains('filtered-out'));
+      g.classList.toggle('filtered-out', !all && !any);
+    });
+
+    SECTIONS.concat(BLOCKS).forEach(sel => {
+      const sec = document.querySelector(sel);
+      if (!sec) return;
+      const any = [...sec.querySelectorAll('[data-tags]')].some(i => !i.classList.contains('filtered-out'));
+      sec.classList.toggle('filtered-out', !all && !any);
+    });
+
+    document.querySelectorAll('[data-filter]').forEach(a =>
+      a.classList.toggle('is-active', (a.dataset.filter || '') === current));
+
+    orderTiles();
+    layoutTiles();
+    armVideos();
+  }
+
+  function toContent() {
+    const start = document.getElementById('content-start');
+    if (start) start.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.querySelectorAll('[data-filter]').forEach(a => {
+    a.addEventListener('click', e => { e.preventDefault(); apply(a.dataset.filter); toContent(); });
+  });
+
+  let resizing = null;
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(layoutTiles, 120); });
+
+  // the small tags under each item filter too
+  document.addEventListener('click', e => {
+    const chip = e.target.closest && e.target.closest('.tag-chip');
+    if (!chip) return;
+    e.preventDefault();
+    e.stopPropagation();
+    apply(chip.dataset.tag);
+    toContent();
+  });
+
+  // lists arrive later (Google Sheet) — keep layout and filter in step
+  let pending = null;
+  const refresh = () => { clearTimeout(pending); pending = setTimeout(() => apply(current), 30); };
+  ['works-grid', 'research-list', 'events-list', 'press-list', 'teaching-list', 'activity-featured-grid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(refresh).observe(el, { childList: true });
+  });
+  document.addEventListener('te:relayout', refresh);
+  apply('All');
+});
+
+
+// ======================================
+// INTRO — the name leaves the header while the intro is on screen,
+// and Images/Intro/intro.mp4 plays behind it when the file exists.
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const intro = document.getElementById('hero-slider');
+  if (intro && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => {
+      document.body.classList.toggle('intro-on', e.intersectionRatio > 0.3);
+    }, { threshold: [0, 0.3, 0.6, 1] }).observe(intro);
+  } else {
+    document.body.classList.remove('intro-on');
+  }
+
+  const video = document.getElementById('intro-video');
+  if (video && intro && video.dataset.src) {
+    video.addEventListener('canplay', () => {
+      intro.classList.add('has-video');
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    }, { once: true });
+    video.addEventListener('error', () => video.remove(), { once: true });
+    video.src = video.dataset.src;
+    video.load();
+  }
+});
+
+
+
+// ======================================
+// REORDER PROJECTS
+// On localhost (or with ?edit in the address) the footer shows "reorder projects".
+// Drag a project onto another to move it, double-click one to make it full width,
+// then "save order": it writes project-order.js, which keeps order and sizes.
+// Under "all" you set the general order; under a tab (cities, design) the order of that tab.
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const grid   = document.getElementById('works-grid');
+  const toggle = document.getElementById('te-edit-toggle');
+  const bar    = document.getElementById('te-editbar');
+  const note   = document.getElementById('te-edit-note');
+  if (!grid || !toggle || !bar) return;
+
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+  const asked = new URLSearchParams(location.search).has('edit');
+  if (!local && !asked) return;
+  toggle.hidden = false;
+
+  let dragged = null;
+  const tileOf = e => e.target.closest && e.target.closest('#works-grid .te-tile');
+  const clearMarks = () => grid.querySelectorAll('.te-drop-before, .te-drop-after')
+    .forEach(t => t.classList.remove('te-drop-before', 'te-drop-after'));
+
+  function setEditing(on) {
+    document.body.classList.toggle('te-editing', on);
+    bar.hidden = !on;
+    grid.querySelectorAll('.te-tile').forEach(t => { t.draggable = on; });
+    if (on) {
+      note.textContent = 'drag a project to move it · double-click for full width.';
+      grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  toggle.addEventListener('click', () => setEditing(!document.body.classList.contains('te-editing')));
+  document.getElementById('te-edit-done').addEventListener('click', () => setEditing(false));
+
+  // while reordering, tiles don't open their links
+  grid.addEventListener('click', e => {
+    if (document.body.classList.contains('te-editing')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // double-click: full width on / off
+  grid.addEventListener('dblclick', e => {
+    const t = tileOf(e);
+    if (!t || !document.body.classList.contains('te-editing')) return;
+    e.preventDefault();
+    t.classList.toggle('te-full');
+    document.dispatchEvent(new Event('te:relayout'));
+    note.textContent = (t.classList.contains('te-full') ? 'full width' : 'normal size') + ' — remember to save.';
+  });
+
+  grid.addEventListener('dragstart', e => {
+    const t = tileOf(e);
+    if (!t || !document.body.classList.contains('te-editing')) return;
+    dragged = t;
+    t.classList.add('te-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', t.dataset.title || '');
+  });
+  grid.addEventListener('dragover', e => {
+    const t = tileOf(e);
+    if (!dragged || !t || t === dragged) return;
+    e.preventDefault();
+    const r = t.getBoundingClientRect();
+    const before = e.clientX < r.left + r.width / 2;
+    clearMarks();
+    t.classList.add(before ? 'te-drop-before' : 'te-drop-after');
+  });
+  grid.addEventListener('drop', e => {
+    const t = tileOf(e);
+    if (!dragged || !t || t === dragged) return;
+    e.preventDefault();
+    const before = t.classList.contains('te-drop-before');
+    grid.insertBefore(dragged, before ? t : t.nextSibling);
+    const tab   = document.body.dataset.filter || 'All';
+    const tiles = [...grid.querySelectorAll('.te-tile')];
+    if (tab === 'All') {
+      tiles.forEach((x, i) => { x.dataset.pos = i; });                       // the general order
+      note.textContent = 'moved — remember to save the order.';
+    } else if (typeof CATEGORY_ORDER !== 'undefined') {
+      CATEGORY_ORDER[tab] = tiles.filter(x => !x.classList.contains('filtered-out') && x.dataset.title)
+                                 .map(x => x.dataset.title);                 // the order of this tab only
+      note.textContent = 'moved — this is the order of the “' + tab.toLowerCase() + '” tab. remember to save.';
+    }
+  });
+  grid.addEventListener('dragend', () => {
+    if (dragged) dragged.classList.remove('te-dragging');
+    dragged = null;
+    clearMarks();
+  });
+
+  document.getElementById('te-edit-save').addEventListener('click', async () => {
+    const tiles  = [...grid.querySelectorAll('.te-tile')].filter(t => t.dataset.title)
+                     .sort((a, b) => Number(a.dataset.pos) - Number(b.dataset.pos));   // the general ("all") order
+    const titles = tiles.map(t => t.dataset.title);
+    const wide   = tiles.filter(t => t.classList.contains('te-full')).map(t => t.dataset.title);
+    const cats   = (typeof CATEGORY_ORDER !== 'undefined' && CATEGORY_ORDER) || {};
+    const text =
+      '/* Order and size of the projects on the home page.\n' +
+      '   Saved from the site itself: footer → "reorder projects" (on localhost).\n' +
+      '   PROJECT_ORDER  — the order under "all"; projects that are not listed come after these.\n' +
+      '   PROJECT_FULL   — projects shown full width.\n' +
+      '   CATEGORY_ORDER — the order inside each tab; projects that are not listed come\n' +
+      '                    after these, in the PROJECT_ORDER order. */\n\n' +
+      'const PROJECT_ORDER = ' + JSON.stringify(titles, null, 2) + ';\n\n' +
+      'const PROJECT_FULL = ' + JSON.stringify(wide, null, 2) + ';\n\n' +
+      'const CATEGORY_ORDER = ' + JSON.stringify(cats, null, 2) + ';\n';
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'project-order.js',
+          types: [{ description: 'JavaScript', accept: { 'text/javascript': ['.js'] } }]
+        });
+        const w = await handle.createWritable();
+        await w.write(text);
+        await w.close();
+        note.textContent = 'saved as ' + handle.name + ' — it has to replace project-order.js in the site folder.';
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    a.download = 'project-order.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    note.textContent = 'downloaded project-order.js — move it into the site folder, replacing the old one.';
+  });
+});
+
+
+// ======================================
+// EVENT TILES  (EVENTS in work-data.js)
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('activity-featured-grid');
+  if (!box || typeof EVENTS === 'undefined') return;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  box.innerHTML = EVENTS.map(e => {
+    const internal = e.link && !/^https?:/i.test(e.link);
+    const img = e.image ? `<img src="${esc(e.image)}" alt="${esc(e.title)}" loading="lazy"${e.focus ? ` style="object-position:${esc(e.focus)}"` : ''} onerror="this.remove()">` : '';
+    const inner = `
+        <div class="te-media"><span class="te-media-type">${esc(e.title)}</span>${img}</div>
+        <div class="te-cap">
+          <span class="te-name">${esc(e.title)}</span>${e.link ? `<span class="te-go">${internal ? '→' : '↗'}</span>` : ''}
+          ${e.where ? `<span class="te-desc">${esc(e.where)}</span>` : ''}
+          <span class="te-meta">${esc([e.kind, e.year].filter(Boolean).join(' · '))}</span>
+        </div>`;
+    const attrs = ` data-tags="${esc((e.tags || []).join('|'))}"`;
+    const cls = 'te-tile featured-card' + (e.onlyFiltered ? ' te-filter-only' : '');   // te-filter-only: hidden under "all"
+    if (!e.link) return `<div class="${cls}"${attrs}>${inner}</div>`;
+    return `<a class="${cls}" href="${esc(e.link)}"${internal ? '' : ' target="_blank" rel="noopener"'}${attrs}>${inner}</a>`;
+  }).join('');
+});
+
+
+// ======================================
+// COLLABORATORS  (COLLABORATORS in work-data.js) — one line of names
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('collab-list');
+  const sec = document.getElementById('collab-section');
+  if (!box) return;
+  const names = (typeof COLLABORATORS !== 'undefined' ? COLLABORATORS : []);
+  if (!names.length) { if (sec) sec.hidden = true; return; }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  box.innerHTML = names.map(n => `<span>${esc(n)}</span>`).join('<i> · </i>');
+});
+
+
+// ======================================
+// EDUCATION  (EDUCATION in work-data.js) — the list at the end of the page
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('education-list');
+  if (!box || typeof EDUCATION === 'undefined') return;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const last = e => { const m = String(e.year).match(/\d{4}/g); return m ? +m[m.length - 1] : 0; };   // "2011–2016" counts as 2016
+  box.innerHTML = EDUCATION.slice().sort((a, b) => last(b) - last(a)).map(e => {
+    const inner = `
+      <span class="te-row-year">${esc(e.year)}</span>
+      <span class="te-row-type">education</span>
+      <span class="te-row-title">${esc(e.title)}</span>
+      <span class="te-row-where">${esc(e.where || '')}</span>
+      <span class="te-row-go">${e.link ? '↗' : ''}</span>`;
+    return e.link
+      ? `<a class="te-row" href="${esc(e.link)}" target="_blank" rel="noopener" data-tags="">${inner}</a>`
+      : `<div class="te-row" data-tags="">${inner}</div>`;
+  }).join('');
+});
+
+
+// ======================================
+// TEACHING  (classes & workshops)
+// ======================================
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('teaching-list');
+  if (!box || typeof TEACHING === 'undefined') return;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // one list, newest first — the date is read from its text ('25 Sep 2026', 'Fall 2026', '2026–27'…)
+  const MONTH  = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const SEASON = { winter: 1, spring: 3, summer: 6, fall: 9, autumn: 9 };
+  const when = d => {
+    const t = String(d || '').toLowerCase();
+    const y = (t.match(/(19|20)\d{2}/) || [])[0];
+    if (!y) return 0;                                               // no date: at the end
+    const m = t.match(/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/);
+    const q = t.match(/winter|spring|summer|fall|autumn/);
+    const day = (t.match(/(\d{1,2})\s+[a-z]{3}/) || [])[1] || 0;
+    const month = m ? MONTH[m[0]] : q ? SEASON[q[0]] : /\d{4}\s*[–-]\s*\d{2}/.test(t) ? 13 : 0;   // '2026–27' opens its year
+    return Number(y) * 10000 + month * 100 + Number(day);
+  };
+
+  box.classList.add('te-rows');
+  box.innerHTML = TEACHING.slice().sort((a, b) => when(b.date) - when(a.date)).map(e => {
+    const inner = `
+        <span class="te-row-year">${esc(e.date || '')}</span>
+        <span class="te-row-title">${esc(e.title)}${e.detail ? `<span class="te-row-detail">${esc(e.detail)}</span>` : ''}</span>
+        <span class="te-row-where">${esc(e.where || '')}${e.whereNote ? `<span class="te-row-detail">${esc(e.whereNote)}</span>` : ''}</span>
+        <span class="te-row-go">${e.link ? '↗' : ''}</span>`;
+    return e.link
+      ? `<a class="te-row te-row--teach" href="${esc(e.link)}" target="_blank" rel="noopener" data-tags="Teaching">${inner}</a>`
+      : `<div class="te-row te-row--teach" data-tags="Teaching">${inner}</div>`;
+  }).join('');
 });

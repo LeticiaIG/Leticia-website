@@ -1,0 +1,85 @@
+/* One publication, its own page */
+
+body.pubpage { background: #fff; color: #111; }
+body.pubpage::before { display: none; }
+
+.pp-wrap { max-width: 900px; margin: 0 auto; padding: 7rem 2rem 6rem; }
+
+.pp-back {
+    display: inline-block;
+    font-size: 0.85rem;
+    color: rgba(0,0,0,0.5);
+    text-decoration: none;
+    margin-bottom: 3rem;
+}
+.pp-back:hover { color: #000; }
+
+.pp-head { margin-bottom: 2.5rem; }
+.pp-title { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 300; line-height: 1.1; margin: 0; }
+.pp-subtitle { font-size: clamp(1.1rem, 2vw, 1.5rem); color: rgba(0,0,0,0.55); margin: 0.4rem 0 0; }
+.pp-year { color: rgba(0,0,0,0.45); margin: 0.8rem 0 0; }
+
+.pp-about { max-width: 720px; margin-bottom: 3rem; }
+.pp-about p { font-size: 1rem; line-height: 1.6; color: rgba(0,0,0,0.78); margin: 0; }
+
+.pp-shots { display: grid; gap: 1.2rem; margin-bottom: 3rem; }
+.pp-shot { margin: 0; }
+.pp-shot img { width: 100%; height: auto; display: block; border: 1px solid rgba(0,0,0,0.1); }
+
+.pp-credits {
+    border-top: 1px solid rgba(0,0,0,0.15);
+    padding-top: 1.2rem;
+    display: grid;
+    gap: 0.5rem;
+    max-width: 720px;
+}
+.pp-credit { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; font-size: 0.9rem; }
+.pp-credit-label { color: rgba(0,0,0,0.45); }
+
+.pp-cta { margin-top: 2.5rem; }
+.pp-cta a {
+    font-size: 0.9rem;
+    color: #111;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.pp-empty { color: rgba(0,0,0,0.5); padding-top: 4rem; }
+
+@media (max-width: 700px) {
+    .pp-wrap { padding: 6rem 1rem 4rem; }
+    .pp-credit { grid-template-columns: 1fr; gap: 0.1rem; }
+}
+
+*, *::before, *::after { border-radius: 0 !important; }
+
+/* reset anything the main stylesheet does to headings/sections */
+.pp-wrap { position: relative; z-index: 1; }
+.pp-wrap h1, .pp-wrap p, .pp-wrap section, .pp-wrap figure, .pp-wrap div {
+    position: static !important;
+    width: auto !important;
+    max-width: 100% !important;
+    inset: auto !important;
+    transform: none !important;
+    background: none !important;
+}
+.pp-wrap section { padding: 0 !important; }
+.pp-about { margin-top: 2rem !important; }
+.pp-credits { padding-top: 1.2rem !important; }
+.pp-shot img { max-width: 100% !important; }
+.pp-wrap { padding-top: 9rem; }
+.pp-back { margin-bottom: 2rem; }
+
+/* the title block is a <header> too — keep it in the page flow, not fixed like the site header */
+.pp-wrap .pp-head {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 0 0.5rem !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+}

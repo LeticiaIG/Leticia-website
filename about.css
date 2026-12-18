@@ -1,0 +1,140 @@
+/* Information / CV page — inspired by veravandeseyp.com/about */
+
+body.about-page { background: #000; color: #fff; }
+body.about-page::before { display: none; }
+
+.ab-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 8rem 2rem 6rem;
+}
+
+/* Bio with highlighted keywords */
+.ab-bio p {
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    line-height: 1.55;
+    color: #fff;
+    margin: 0 0 1.4rem;
+}
+.ab-bio a.hl { text-decoration: none; }
+.ab-bio a.hl:hover { text-decoration: underline; }
+.hl-1 { color: #b48cff; }   /* violet */
+.hl-2 { color: #6cf08a; }   /* green  */
+.hl-3 { color: #f5e663; }   /* yellow */
+.hl-4 { color: #ff7ae0; }   /* pink   */
+
+/* Contact row */
+.ab-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+    margin: 3rem 0 4rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+.ab-contact a {
+    display: block;
+    color: #fff;
+    text-decoration: none;
+    line-height: 1.7;
+}
+.ab-contact a:hover { text-decoration: underline; }
+.ab-actions { margin-left: auto; align-self: center; }
+.ab-actions button {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #000;
+    background: #fff;
+    border: 0;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.ab-label {
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin: 0 0 0.8rem;
+}
+
+/* CV lists */
+.cv-section { margin-bottom: 3rem; scroll-margin-top: 6rem; }
+.cv-list { list-style: none; margin: 0; padding: 0; }
+.cv-list li {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: rgba(255,255,255,0.75);
+}
+.cv-year { color: rgba(255,255,255,0.45); }
+.cv-text a, .cv-title { color: #fff; }
+.cv-text a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,0.35); }
+.cv-text a:hover { text-decoration-color: #fff; }
+.ab-loading { color: rgba(255,255,255,0.5); }
+
+@media (max-width: 700px) {
+    .ab-wrap { padding: 6.5rem 1rem 4rem; }
+    .cv-list li { grid-template-columns: 3.5rem 1fr; gap: 0.6rem; }
+    .ab-actions { margin-left: 0; }
+}
+
+/* Print: clean black-on-white CV */
+@media print {
+    header, .ab-actions { display: none !important; }
+    body.about-page { background: #fff; color: #000; }
+    .ab-wrap { padding: 0; max-width: none; }
+    .ab-bio p, .cv-list li, .cv-text a, .cv-title, .ab-contact a { color: #000 !important; }
+    .hl-1, .hl-2, .hl-3, .hl-4 { color: #000 !important; }
+    .ab-label, .cv-year { color: #555 !important; }
+    .ab-contact { border-color: #ccc; }
+    .cv-section { break-inside: avoid-page; }
+}
+
+*, *::before, *::after { border-radius: 0 !important; }
+
+/* reset global section padding from styles.css */
+.ab-wrap section { padding: 0; background: none; }
+.ab-bio { margin-top: 0; }
+.about-page header .nav-links a.active { color: #fff !important; border-bottom-color: #fff !important; }
+.ab-wrap section.ab-contact { padding: 1.5rem 0; }
+
+/* Light theme */
+body.about-page { background: #fff !important; color: #111 !important; }
+.ab-bio p, .cv-text a, .cv-title, .ab-contact a { color: #111 !important; }
+.ab-label, .cv-year, .ab-loading { color: rgba(0,0,0,0.5) !important; }
+.ab-contact { border-color: rgba(0,0,0,0.15) !important; }
+.cv-list li { color: rgba(0,0,0,0.75) !important; }
+.cv-text a { text-decoration-color: rgba(0,0,0,0.35) !important; }
+.cv-text a:hover { text-decoration-color: #000 !important; }
+.ab-actions button { background: #111 !important; color: #fff !important; }
+/* the links of the text: one grey for all of them, no colours */
+.hl-1, .hl-2, .hl-3, .hl-4 { color: #8c8c8c !important; }
+
+
+/* ═══ TYPOGRAPHY — teenage-engineering flavour: light geometric sans, lowercase ═══ */
+*, *::before, *::after {
+    font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+}
+body { font-weight: 300; letter-spacing: -0.005em; }
+h1, h2, h3, h4, .intro-name, .section-title-large, .activity-section-title,
+.dr-title, .pub-group-title, .hero-headline {
+    font-weight: 300 !important;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+}
+.logo, .intro-name { text-transform: lowercase; }
+header .nav-links a, .nav-links a, .works-viewswitch .vs-btn,
+.tag-chip, .section-label-small, .ab-label, .dr-label, .dr-process-head,
+.work-title, .featured-badge, .compact-where {
+    text-transform: lowercase !important;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+}
+.intro-role, .hero-label { text-transform: lowercase !important; letter-spacing: 0.08em; }

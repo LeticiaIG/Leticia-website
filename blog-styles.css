@@ -431,6 +431,26 @@
 }
 
 /* ── Typography: old-school serif across the whole site ── */
+
+
+
+/* ═══ TYPOGRAPHY — teenage-engineering flavour: light geometric sans, lowercase ═══ */
 *, *::before, *::after {
-    font-family: "Times New Roman", Times, Georgia, serif !important;
+    font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
 }
+body { font-weight: 300; letter-spacing: -0.005em; }
+h1, h2, h3, h4, .intro-name, .section-title-large, .activity-section-title,
+.dr-title, .pub-group-title, .hero-headline {
+    font-weight: 300 !important;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+}
+.logo, .intro-name { text-transform: lowercase; }
+header .nav-links a, .nav-links a, .works-viewswitch .vs-btn,
+.tag-chip, .section-label-small, .ab-label, .dr-label, .dr-process-head,
+.work-title, .featured-badge, .compact-where {
+    text-transform: lowercase !important;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+}
+.intro-role, .hero-label { text-transform: lowercase !important; letter-spacing: 0.08em; }

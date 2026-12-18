@@ -228,7 +228,7 @@ body.drawing-page::before { display: none; }
 .dr-feedback-form textarea:focus { outline: none; border-color: #fff; }
 .dr-feedback-form button {
     justify-self: start;
-    font-family: 'Times New Roman', Times, serif;
+    
     font-size: 1rem;
     color: #000;
     background: #fff;
@@ -285,7 +285,7 @@ body.drawing-page::before { display: none; }
 .dr-panel-num,
 .dr-process-head,
 .dr-version-label {
-    font-family: 'Times New Roman', Times, serif;
+    
     font-weight: 400;
     color: #fff;
 }
@@ -303,6 +303,44 @@ body.drawing-page::before { display: none; }
 *, *::before, *::after { border-radius: 0 !important; }
 
 /* ── Typography: old-school serif across the whole site ── */
-*, *::before, *::after {
-    font-family: "Times New Roman", Times, Georgia, serif !important;
+
+
+/* Light theme */
+body.drawing-page { background: #fff !important; color: #111 !important; }
+.dr-title, .dr-panel-title, .dr-post-title, .dr-tab.is-active, .tag-chip { color: #111 !important; }
+.dr-sub, .dr-panel-date, .dr-post-date, .dr-instructions, .dr-post-text, .dr-panel-desc { color: rgba(0,0,0,0.6) !important; }
+.dr-label, .dr-process-head, .dr-version-label, .dr-panel-num, .dr-tab-num { color: #111 !important; }
+.dr-index, .dr-tab, .dr-process, .dr-feedback, .dr-pager { border-color: rgba(0,0,0,0.12) !important; }
+.dr-tab { color: rgba(0,0,0,0.55) !important; }
+.dr-tab:hover { color: #000 !important; }
+.dr-frame, .dr-post-img { border-color: rgba(0,0,0,0.14) !important; background: #f4f4f2 !important; }
+.dr-links a { color: rgba(0,0,0,0.6) !important; border-bottom-color: rgba(0,0,0,0.2) !important; }
+.dr-links a:hover { color: #000 !important; border-bottom-color: #000 !important; }
+.dr-instructions b { color: #000 !important; }
+.dr-feedback-form input, .dr-feedback-form textarea {
+    color: #111 !important; background: #fff !important; border-color: rgba(0,0,0,0.25) !important;
 }
+.dr-feedback-form button { background: #111 !important; color: #fff !important; }
+.drawing-page header.scrolled { background: rgba(255,255,255,0.95) !important; }
+
+
+/* ═══ TYPOGRAPHY — teenage-engineering flavour: light geometric sans, lowercase ═══ */
+*, *::before, *::after {
+    font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
+}
+body { font-weight: 300; letter-spacing: -0.005em; }
+h1, h2, h3, h4, .intro-name, .section-title-large, .activity-section-title,
+.dr-title, .pub-group-title, .hero-headline {
+    font-weight: 300 !important;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+}
+.logo, .intro-name { text-transform: lowercase; }
+header .nav-links a, .nav-links a, .works-viewswitch .vs-btn,
+.tag-chip, .section-label-small, .ab-label, .dr-label, .dr-process-head,
+.work-title, .featured-badge, .compact-where {
+    text-transform: lowercase !important;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+}
+.intro-role, .hero-label { text-transform: lowercase !important; letter-spacing: 0.08em; }

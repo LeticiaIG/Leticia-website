@@ -49,6 +49,7 @@ const CATEGORY_MAPPING = {
   'Exhibit': 'works',
   'Talk': 'talks',
   'Workshop': 'talks',
+  'Event': 'talks',
   'Publication': 'publications',
   'Media': 'media',
   'Award': 'awards',
